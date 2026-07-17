@@ -1,0 +1,18 @@
+[
+  {"word": "都", "type": "absolute"},
+  {"word": "全都", "type": "absolute"},
+  {"word": "永远", "type": "absolute"},
+  {"word": "从来", "type": "absolute"},
+  {"word": "每次", "type": "absolute"},
+  {"word": "没人", "type": "absolute"},
+  {"word": "所有人", "type": "absolute"},
+  {"word": "必然", "type": "absolute"},
+  {"word": "肯定", "type": "absolute"},
+  {"word": "天生", "type": "absolute"},
+  {"word": "骨子里", "type": "absolute"},
+  {"word": "总是", "type": "absolute"},
+  {"word": "从不", "type": "absolute"},
+  {"word": "绝不", "type": "absolute"},
+  {"word": "就是", "type": "absolute"},
+  {"word": "根本", "type": "absolute"}
+]

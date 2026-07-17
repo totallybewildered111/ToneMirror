@@ -1,0 +1,42 @@
+[
+  {
+    "name": "identity_attribution",
+    "description": "Identity term combined with insult: attributing negative trait to entire identity group",
+    "combines": ["identity", "insult"],
+    "proximity_chars": 10,
+    "severity_boost": 1,
+    "risk_type": "identity_attribution"
+  },
+  {
+    "name": "group_generalization",
+    "description": "Identity term combined with absolute language: over-generalizing to a group",
+    "combines": ["identity", "absolute"],
+    "proximity_chars": 10,
+    "severity_boost": 1,
+    "risk_type": "group_generalization"
+  },
+  {
+    "name": "intent_attribution",
+    "description": "Inference term suggesting unverified intent",
+    "combines": ["inference"],
+    "proximity_chars": 0,
+    "severity_boost": 0,
+    "risk_type": "unsupported_intent_inference"
+  },
+  {
+    "name": "personality_attack",
+    "description": "Direct personality attack using insult terms",
+    "combines": ["insult"],
+    "proximity_chars": 0,
+    "severity_boost": 0,
+    "risk_type": "personality_attack"
+  },
+  {
+    "name": "identity_absolute_attack",
+    "description": "Identity term + absolute + insult: triple combination targeting a group",
+    "combines": ["identity", "absolute", "insult"],
+    "proximity_chars": 15,
+    "severity_boost": 2,
+    "risk_type": "group_generalization"
+  }
+]

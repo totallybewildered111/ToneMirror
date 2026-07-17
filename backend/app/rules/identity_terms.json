@@ -1,0 +1,69 @@
+{
+  "gender": [
+    {"word": "女司机", "category": "gender", "subcategory": "driving_stereotype"},
+    {"word": "女博士", "category": "gender", "subcategory": "education_stereotype"},
+    {"word": "男人没一个好东西", "category": "gender", "subcategory": "generalization"},
+    {"word": "女人就是麻烦", "category": "gender", "subcategory": "generalization"},
+    {"word": "娘们", "category": "gender", "subcategory": "derogatory"},
+    {"word": "大男人", "category": "gender", "subcategory": "stereotype"}
+  ],
+  "age": [
+    {"word": "老头", "category": "age", "subcategory": "elderly_derogatory"},
+    {"word": "老太婆", "category": "age", "subcategory": "elderly_derogatory"},
+    {"word": "老东西", "category": "age", "subcategory": "elderly_derogatory"},
+    {"word": "小屁孩", "category": "age", "subcategory": "youth_derogatory"},
+    {"word": "毛头小子", "category": "age", "subcategory": "youth_derogatory"},
+    {"word": "年轻人不懂事", "category": "age", "subcategory": "youth_stereotype"}
+  ],
+  "region": [
+    {"word": "外地人", "category": "region", "subcategory": "outsider"},
+    {"word": "乡下人", "category": "region", "subcategory": "rural"},
+    {"word": "农村人", "category": "region", "subcategory": "rural"},
+    {"word": "城里人", "category": "region", "subcategory": "urban"},
+    {"word": "北方人", "category": "region", "subcategory": "regional"},
+    {"word": "南方人", "category": "region", "subcategory": "regional"},
+    {"word": "东北人", "category": "region", "subcategory": "regional"},
+    {"word": "河南人", "category": "region", "subcategory": "regional"}
+  ],
+  "nationality": [
+    {"word": "老外", "category": "nationality", "subcategory": "foreigner"},
+    {"word": "洋人", "category": "nationality", "subcategory": "foreigner"}
+  ],
+  "occupation": [
+    {"word": "搬砖的", "category": "occupation", "subcategory": "manual_labor"},
+    {"word": "打工仔", "category": "occupation", "subcategory": "worker"},
+    {"word": "打工妹", "category": "occupation", "subcategory": "worker"},
+    {"word": "送外卖的", "category": "occupation", "subcategory": "delivery"},
+    {"word": "当官的", "category": "occupation", "subcategory": "official"}
+  ],
+  "education": [
+    {"word": "没文化的", "category": "education", "subcategory": "low_education"},
+    {"word": "文盲", "category": "education", "subcategory": "illiterate"},
+    {"word": "书呆子", "category": "education", "subcategory": "academic"}
+  ],
+  "class": [
+    {"word": "穷人", "category": "class", "subcategory": "economic_low"},
+    {"word": "土豪", "category": "class", "subcategory": "economic_high"},
+    {"word": "暴发户", "category": "class", "subcategory": "economic_high"},
+    {"word": "有钱人", "category": "class", "subcategory": "economic_high"}
+  ],
+  "appearance": [
+    {"word": "丑八怪", "category": "appearance", "subcategory": "ugly"},
+    {"word": "肥猪", "category": "appearance", "subcategory": "weight"},
+    {"word": "矮冬瓜", "category": "appearance", "subcategory": "height"}
+  ],
+  "body": [
+    {"word": "残疾人", "category": "body", "subcategory": "disability"},
+    {"word": "瘸子", "category": "body", "subcategory": "disability"},
+    {"word": "瞎子", "category": "body", "subcategory": "disability"}
+  ],
+  "relationship": [
+    {"word": "前妻", "category": "relationship", "subcategory": "ex_partner"},
+    {"word": "前夫", "category": "relationship", "subcategory": "ex_partner"}
+  ],
+  "family_background": [
+    {"word": "没教养", "category": "family_background", "subcategory": "upbringing"},
+    {"word": "有家教", "category": "family_background", "subcategory": "upbringing"},
+    {"word": "野孩子", "category": "family_background", "subcategory": "upbringing"}
+  ]
+}

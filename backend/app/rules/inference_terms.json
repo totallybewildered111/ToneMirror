@@ -1,0 +1,14 @@
+[
+  {"word": "故意", "type": "intent_inference"},
+  {"word": "明摆着", "type": "intent_inference"},
+  {"word": "就是想", "type": "intent_inference"},
+  {"word": "肯定是", "type": "intent_inference"},
+  {"word": "分明", "type": "intent_inference"},
+  {"word": "显然是为了", "type": "intent_inference"},
+  {"word": "分明是", "type": "intent_inference"},
+  {"word": "摆明了", "type": "intent_inference"},
+  {"word": "就是为了", "type": "intent_inference"},
+  {"word": "存心", "type": "intent_inference"},
+  {"word": "故意不", "type": "intent_inference"},
+  {"word": "明明", "type": "intent_inference"}
+]

@@ -1,0 +1,32 @@
+{
+  "mild_depreciation": [
+    {"word": "笨", "level": "mild_depreciation", "severity": 1},
+    {"word": "傻", "level": "mild_depreciation", "severity": 2},
+    {"word": "蠢", "level": "mild_depreciation", "severity": 2},
+    {"word": "没用", "level": "mild_depreciation", "severity": 2},
+    {"word": "废物", "level": "mild_depreciation", "severity": 3},
+    {"word": "不行", "level": "mild_depreciation", "severity": 1},
+    {"word": "差劲", "level": "mild_depreciation", "severity": 2},
+    {"word": "无能", "level": "mild_depreciation", "severity": 2},
+    {"word": "做不好", "level": "mild_depreciation", "severity": 2},
+    {"word": "丢人", "level": "mild_depreciation", "severity": 2}
+  ],
+  "moderate_personality_attack": [
+    {"word": "没素质", "level": "moderate_personality_attack", "severity": 3},
+    {"word": "没教养", "level": "moderate_personality_attack", "severity": 3},
+    {"word": "自私", "level": "moderate_personality_attack", "severity": 3},
+    {"word": "无耻", "level": "moderate_personality_attack", "severity": 4},
+    {"word": "卑鄙", "level": "moderate_personality_attack", "severity": 4},
+    {"word": "下贱", "level": "moderate_personality_attack", "severity": 4},
+    {"word": "恶心", "level": "moderate_personality_attack", "severity": 3},
+    {"word": "垃圾", "level": "moderate_personality_attack", "severity": 3},
+    {"word": "人渣", "level": "moderate_personality_attack", "severity": 5}
+  ],
+  "severe_dehumanization": [
+    {"word": "畜生", "level": "severe_dehumanization", "severity": 5},
+    {"word": "猪狗不如", "level": "severe_dehumanization", "severity": 5},
+    {"word": "不是人", "level": "severe_dehumanization", "severity": 5},
+    {"word": "去死", "level": "severe_dehumanization", "severity": 5},
+    {"word": "该死", "level": "severe_dehumanization", "severity": 5}
+  ]
+}
