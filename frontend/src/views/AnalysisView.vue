@@ -34,6 +34,30 @@
       <!-- Risk Summary -->
       <RiskSummary :analysis-result="store.analysisResult" />
 
+      <div class="card result-section context-section">
+        <h3 class="section-title">文本类型与语境</h3>
+        <p>{{ store.analysisResult.speech_act.explanation }}</p>
+        <div v-if="store.analysisResult.entities.length" class="entity-list">
+          <el-tag v-for="entity in store.analysisResult.entities" :key="entity.start">
+            {{ entity.entity }} · {{ entity.stance }} · {{ entity.relation }}
+          </el-tag>
+        </div>
+      </div>
+
+      <div v-if="store.analysisResult.harmful_content_analysis.items.length" class="card result-section">
+        <h3 class="section-title">内容安全风险</h3>
+        <div v-for="item in store.analysisResult.harmful_content_analysis.items" :key="item.type" class="safety-item">
+          <b>{{ item.label }}</b><span>「{{ item.span }}」</span>
+          <p>{{ item.explanation }}</p><small>{{ item.contextual_dependency }}</small>
+        </div>
+      </div>
+
+      <div v-if="store.analysisResult.factuality_analysis.fact_check_required" class="card result-section">
+        <h3 class="section-title">事实核验</h3>
+        <p v-for="claim in store.analysisResult.factuality_analysis.claims" :key="claim.claim">{{ claim.claim }}</p>
+        <el-alert :title="store.analysisResult.factuality_analysis.fact_check.uncertainty || store.analysisResult.factuality_analysis.summary" type="warning" :closable="false" show-icon />
+      </div>
+
       <!-- Highlighted Text -->
       <div class="card result-section">
         <h3 class="section-title">风险标注文本</h3>
@@ -67,10 +91,28 @@
       />
 
       <!-- Rewrite Tabs -->
+      <div v-if="store.rewriteResults.length === 0" class="card result-section rewrite-action">
+        <div>
+          <h3 class="section-title">表达改写</h3>
+          <p>改写会额外调用模型并执行一致性审查，可能需要 1–2 分钟。</p>
+        </div>
+        <el-button type="primary" :loading="store.loading" @click="store.rewrite()">
+          生成三种改写
+        </el-button>
+      </div>
       <RewriteTabs
         v-if="store.rewriteResults.length > 0"
         :rewrites="store.rewriteResults"
         :original-text="store.inputText"
+      />
+
+      <!-- AI Disclaimer -->
+      <el-alert
+        title="本结果包含模型推断，仅供参考，不代表事实认定。"
+        type="info"
+        :closable="true"
+        show-icon
+        style="margin-top: 4px"
       />
     </div>
 
@@ -157,6 +199,13 @@ async function handleReanalyze() {
 .result-section {
   padding: 24px;
 }
+.entity-list { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.safety-item { padding: 12px 0; border-bottom: 1px solid var(--color-border); }
+.safety-item span { margin-left: 10px; color: var(--color-risk-high); }
+.safety-item p { margin: 8px 0; }
+.safety-item small { color: var(--color-text-secondary); }
+.rewrite-action { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.rewrite-action p { margin: 0; color: var(--color-text-secondary); }
 
 .two-col {
   display: grid;

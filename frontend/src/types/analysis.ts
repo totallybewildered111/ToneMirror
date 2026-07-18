@@ -28,35 +28,35 @@ export type Relationship =
   | 'unfamiliar'
   | 'unknown'
 
-/** Chinese label maps */
+/** Chinese label maps — aligned with backend SCENE_LABELS, AUDIENCE_LABELS, RELATIONSHIP_LABELS */
 export const sceneLabels: Record<Scene, string> = {
-  private_chat: '私人聊天',
-  workplace: '职场沟通',
+  private_chat: '私聊',
+  workplace: '职场',
   public_post: '公开发布',
-  customer_service: '客服沟通',
-  complaint: '投诉申诉',
-  academic: '学术表达',
-  general: '一般文本',
+  customer_service: '客服',
+  complaint: '投诉',
+  academic: '学术',
+  general: '通用',
 }
 
 export const audienceLabels: Record<Audience, string> = {
-  specific_person: '特定对象',
+  specific_person: '特定个人',
   colleague: '同事',
   manager: '上级',
-  subordinate: '下级',
+  subordinate: '下属',
   friend: '朋友',
   partner: '伴侣',
-  general_public: '社会公众',
-  unknown: '不确定',
+  general_public: '公众',
+  unknown: '未知',
 }
 
 export const relationshipLabels: Record<Relationship, string> = {
   close: '亲密',
   equal: '平等',
-  power_higher: '对上',
-  power_lower: '对下',
-  unfamiliar: '陌生',
-  unknown: '不确定',
+  power_higher: '对方权力更高',
+  power_lower: '对方权力更低',
+  unfamiliar: '不熟悉',
+  unknown: '未知',
 }
 
 /** Analysis request */
@@ -67,12 +67,32 @@ export interface AnalysisRequest {
   relationship: Relationship
   preserve_emotion: boolean
   preserve_style: boolean
+  include_rewrites?: boolean
+}
+
+/** Source mode for analysis results */
+export type SourceMode = 'mock' | 'llm' | 'hybrid' | 'fallback'
+
+/** Source mode labels */
+export const sourceModeLabels: Record<SourceMode, string> = {
+  mock: '演示模式',
+  llm: '模型分析',
+  hybrid: '混合分析',
+  fallback: '降级结果',
+}
+
+/** Source mode descriptions */
+export const sourceModeDescriptions: Record<SourceMode, string> = {
+  mock: '当前使用预设演示数据进行分析，未调用真实模型',
+  llm: '已调用大语言模型进行真实分析',
+  hybrid: '结合本地规则引擎和大语言模型的综合分析',
+  fallback: '模型调用失败，已自动降级到演示模式',
 }
 
 /** Emotion result */
 export interface EmotionResult {
   primary: string
-  secondary: string
+  secondary: string | null
   intensity: number
   tone: string
 }
@@ -101,6 +121,7 @@ export interface RiskItem {
   explanation: string
   possible_effect: string
   recommended_tools: string[]
+  source: 'rule' | 'llm' | 'both'
 }
 
 /** Audience reaction */
@@ -120,6 +141,7 @@ export interface RecommendedTool {
 /** Full analysis result */
 export interface AnalysisResult {
   analysis_id: string
+  source_mode: SourceMode
   risk_level: 'low' | 'moderate' | 'high' | 'critical'
   risk_score: number
   confidence: number
@@ -133,13 +155,65 @@ export interface AnalysisResult {
   audience_reactions: AudienceReaction[]
   conflict_path: string[]
   recommended_tools: RecommendedTool[]
+  warnings: string[]
+  execution: {
+    request_id: string
+    configured_mode: string
+    active_mode: string
+    source_mode: string
+    model: string | null
+    fallback_used: boolean
+    fallback_reason: string | null
+    llm_calls: Record<string, number>
+    duration_ms: number
+  }
+  speech_act: {
+    primary_type: string
+    secondary_types: string[]
+    confidence: number | null
+    is_quote: boolean
+    is_critical_quote: boolean
+    is_satire: boolean | null
+    is_reporting: boolean
+    is_direct_endorsement: boolean | null
+    explanation: string
+  }
+  mention_use: { mode: string; confidence: number | null; explanation: string }
+  entities: Array<{
+    entity: string; entity_type: string; span: string; start: number; end: number
+    stance: string; relation: string; confidence: number | null; explanation: string
+  }>
+  pragmatic_analysis: { risk_level: string; score: number | null; summary: string; items: RiskItem[] }
+  harmful_content_analysis: {
+    risk_level: string; score: number | null; summary: string
+    items: Array<{
+      type: string; label: string; span: string; start: number; end: number
+      severity: number; confidence: number | null; explanation: string
+      contextual_dependency: string; likely_interpretation: string
+    }>
+  }
+  factuality_analysis: {
+    contains_verifiable_claims: boolean
+    claims: Array<{ claim: string; claim_type: string; verifiability: string; requires_external_verification: boolean; confidence: number | null }>
+    fact_check_required: boolean
+    fact_check: { status: string; evidence_summary: string | null; sources: Array<Record<string, unknown>>; checked_at: string | null; may_be_outdated: boolean; uncertainty: string | null }
+    summary: string
+  }
+  distribution_analysis: {
+    private_chat_risk: number; workplace_risk: number; public_post_risk: number
+    screenshot_risk: number; platform_moderation_risk: number; reputation_risk: number
+    summary: string; conflict_path: string[]
+  }
+  analysis_reliability: { level: string; context_sufficiency: string; note: string }
+  overall_summary: string
+  uncertainty_notes: string[]
 }
 
-/** Rewrite request */
+/** Rewrite request — mode is optional since rewrite_all returns all 3 modes */
 export interface RewriteRequest {
   text: string
   analysis_result: AnalysisResult
-  mode: 'preserve' | 'balanced' | 'public'
+  mode?: 'preserve' | 'balanced' | 'public'
 }
 
 /** Rewrite change */
@@ -156,6 +230,7 @@ export interface RewriteQuality {
   emotion_preservation: number
   risk_reduction: number
   naturalness: number
+  over_sanitization: number
 }
 
 /** Rewrite result (one mode) */
@@ -165,6 +240,8 @@ export interface RewriteResult {
   text: string
   changes: RewriteChange[]
   quality: RewriteQuality
+  warnings: string[]
+  changed: boolean
 }
 
 /** All rewrites */
@@ -214,7 +291,7 @@ export interface CompareResult {
 export interface ErrorDetail {
   code: string
   message: string
-  request_id: string
+  request_id?: string
 }
 
 /** Error response */
@@ -309,6 +386,7 @@ export const qualityLabels: Record<string, string> = {
   emotion_preservation: '情绪保留',
   risk_reduction: '风险降低',
   naturalness: '自然度',
+  over_sanitization: '过度净化',
 }
 
 /** Rewrite mode labels */

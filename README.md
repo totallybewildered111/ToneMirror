@@ -1,6 +1,8 @@
 # 语镜 ToneMirror
 
 > 文本语用风险分析与表达优化系统
+>
+> **当前版本：0.2.0**（Phase 2 — LLM 集成）
 
 ## 项目简介
 
@@ -55,6 +57,15 @@
 - **受众反应预测**：预测不同受众看到这段话后的可能反应
 - **情绪分析**：识别文本中的主要情绪、次要情绪、强度和语气
 - **推荐工具**：根据风险类型推荐对应的表达优化工具
+
+### Phase 2 新增功能（v0.2.0）
+
+- **真实 LLM API 集成**：支持任何 OpenAI 兼容 API（OpenAI、DeepSeek、通义千问、智谱等）
+- **混合模式（Hybrid Mode）**：规则引擎 + LLM 双重分析，兼顾速度和深度
+- **改写一致性审查**：LLM 改写后自动执行一致性审查，确保改写不偏离原意
+- **自动降级（Auto-Fallback）**：LLM 不可用时自动回退到规则引擎，服务不会中断
+- **Span 位置校验与自动修复**：检测并修复风险片段定位偏移，保证高亮显示准确
+- **来源标记（Source Marking）**：每个风险项标注检测来源（`rule` / `llm` / `both`）
 
 ## 技术栈
 
@@ -255,11 +266,21 @@ npm run dev
 > Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 > ```
 
-## Mock 模式说明
+## 运行模式
 
-语镜默认运行在 **Mock 模式**（`APP_MODE=mock`），无需配置任何 LLM API 即可完整体验所有功能。
+语镜支持三种运行模式，通过 `APP_MODE` 环境变量切换：
 
-### 内置示例用例
+| 模式 | 环境变量 | 说明 | 是否需要 API Key |
+|------|---------|------|-----------------|
+| Mock 模式 | `APP_MODE=mock` | 默认模式，使用预定义示例数据，无需任何 API 配置 | 否 |
+| LLM 模式 | `APP_MODE=llm` | 纯 LLM 驱动，所有分析和改写由大语言模型完成 | 是 |
+| 混合模式 | `APP_MODE=hybrid` | 规则引擎 + LLM 协同工作（**推荐**） | 是 |
+
+### Mock 模式（默认）
+
+默认运行在 Mock 模式（`APP_MODE=mock`），无需配置任何 LLM API 即可完整体验所有功能。
+
+#### 内置示例用例
 
 Mock 模式包含 **4 个精心设计的示例用例**，涵盖不同风险等级和场景：
 
@@ -272,26 +293,60 @@ Mock 模式包含 **4 个精心设计的示例用例**，涵盖不同风险等�
 
 在前端输入框中输入以上文本前缀，即可获得完整的分析结果和改写建议。
 
-### 其他文本
-
 对于未匹配示例用例的任意文本，Mock 模式会返回通用的中等风险分析结果。
 
-## LLM 模式配置
+### LLM 模式
 
-如需使用真实的大语言模型进行分析，需要切换到 LLM 模式：
+设置 `APP_MODE=llm` 并配置 `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL` 后，所有分析和改写将完全由大语言模型驱动。
 
-1. 编辑 `backend/.env` 文件
-2. 修改以下配置：
+### 混合模式（推荐）
 
-```env
-APP_MODE=llm
+设置 `APP_MODE=hybrid` 后，系统会先使用规则引擎快速识别已知风险模式，再由 LLM 进行深层语义分析和改写，兼顾速度与准确性。混合模式的特点：
 
-# 支持任何 OpenAI 兼容的 API（如 OpenAI、DeepSeek、通义千问、智谱等）
-LLM_BASE_URL=https://api.openai.com/v1
-LLM_API_KEY=sk-your-api-key-here
-LLM_MODEL=gpt-4o
-LLM_TIMEOUT=60
+- 规则引擎先跑，快速捕获已知模式
+- LLM 补充语义理解，发现规则难以覆盖的隐性风险
+- 改写结果标注来源（`rule` / `llm` / `both`）
+- 改写后自动执行一致性审查
+
+### 自动降级（Auto-Fallback）
+
+当 `APP_MODE` 设置为 `llm` 或 `hybrid`，但 `LLM_API_KEY` 未配置或无效时，应用会自动进入 **降级模式（fallback）**，回退到纯规则引擎运行，不会中断服务。启动日志会输出降级提示。
+
+## 环境变量配置
+
+所有后端配置均通过 `backend/.env` 文件管理。
+
+### 配置步骤
+
+```powershell
+cd backend
+Copy-Item .env.example .env
+notepad .env
 ```
+
+### 完整环境变量说明
+
+| 变量名 | 默认值 | 说明 |
+|--------|--------|------|
+| `APP_MODE` | `mock` | 运行模式：`mock` / `llm` / `hybrid` |
+| `LLM_BASE_URL` | `https://api.openai.com/v1` | LLM API 基础地址（OpenAI 兼容格式） |
+| `LLM_API_KEY` | _(空)_ | LLM API 密钥，未设置时自动降级 |
+| `LLM_MODEL` | `gpt-4o` | 使用的模型名称 |
+| `LLM_TIMEOUT` | `60` | LLM 请求超时时间（秒） |
+| `LLM_API_STYLE` | `chat_completions` | API 调用风格，见下方说明 |
+| `LOG_LEVEL` | `INFO` | 日志级别：`DEBUG` / `INFO` / `WARNING` / `ERROR` |
+| `DATABASE_URL` | `sqlite+aiosqlite:///./tonemirror.db` | 数据库连接字符串 |
+
+### API 调用风格（LLM_API_STYLE）
+
+`LLM_API_STYLE` 控制后端如何调用 LLM API，支持两种风格：
+
+| 风格 | 说明 | 适用场景 |
+|------|------|---------|
+| `chat_completions` | **默认**，标准 Chat Completions 格式（`POST /v1/chat/completions`） | 绝大多数 OpenAI 兼容服务（DeepSeek、通义千问、智谱等） |
+| `responses` | OpenAI Responses API 格式（`POST /v1/responses`） | 使用新版 OpenAI Responses API 的服务 |
+
+大部分情况下无需修改此选项，保持默认的 `chat_completions` 即可。
 
 ### 支持的 LLM 服务
 
@@ -320,12 +375,14 @@ LLM_TIMEOUT=60
 
 ## 测试方法
 
+项目目前包含 **51 个测试用例**，覆盖规则引擎、LLM 客户端、Span 校验、风险评分等核心模块。
+
 ```powershell
 # 进入后端目录并激活虚拟环境
 cd backend
 .\venv\Scripts\Activate.ps1
 
-# 运行测试
+# 运行全部测试
 pytest
 
 # 运行测试并显示详细信息
@@ -335,26 +392,40 @@ pytest -v
 pytest tests/test_analyze.py -v
 ```
 
+### 测试覆盖范围
+
+| 测试模块 | 说明 |
+|---------|------|
+| 规则引擎测试 | 身份标签、攻击性词汇、绝对化表述等规则匹配 |
+| 分析/改写/对比接口测试 | API 端点的请求验证和响应格式 |
+| LLM 客户端测试 | 使用 Mock Transport 测试 LLM 调用、超时、重试和降级逻辑 |
+| Span 位置校验测试 | 验证风险片段定位准确性及自动修复逻辑 |
+| 风险评分计算测试 | 风险分数加权计算、归一化和边界条件 |
+
 ## 隐私说明
 
 语镜在设计上优先考虑用户隐私：
 
 - **不存储用户文本**：默认配置下不保存用户提交的原文
-- **不记录完整文本**：日志中仅记录文本长度等元数据，不记录文本内容
+- **不记录完整文本**：日志中仅记录文本哈希前缀和长度等元数据，不记录文本内容
 - **不用于训练**：用户输入的文本不会被用于任何模型训练
 - **本地运行**：Mock 模式下所有分析在本地完成，文本不会发送到任何外部服务
+- **API 密钥安全**：API 密钥仅存储在服务端环境变量中，不会被记录到日志或暴露给前端
+- **健康端点脱敏**：`/api/health` 端点返回的运行状态会遮蔽敏感配置信息（如 API Key 仅显示是否已配置，不显示具体值）
 
 详细隐私政策见 [docs/privacy.md](docs/privacy.md)。
 
 ## 已知限制
 
-当前为 MVP 版本，存在以下已知限制：
+当前为 Phase 2（v0.2.0）版本，以下限制仍然存在：
 
 - **中文支持**：目前仅支持中文文本分析，英文和其他语言暂不支持
 - **规则覆盖**：规则引擎的词库和模式有限，可能存在漏检或误报
 - **Mock 改写质量**：Mock 模式下的改写为预定义模板，无法处理任意文本的精确改写
-- **LLM 依赖**：LLM 模式下的分析质量取决于所选模型的能力
-- **场景理解**：对复杂上下文（如讽刺、反语）的理解能力有限
+- **LLM 依赖**：LLM/混合模式下的分析质量取决于所选模型的能力和上下文窗口大小
+- **场景理解**：对复杂上下文（如讽刺、反语、多层嵌套）的理解能力有限
+- **LLM 延迟**：LLM 模式下分析耗时受网络和模型响应速度影响，长文本可能需要数秒
+- **Span 修复范围**：自动修复仅处理简单的偏移问题，极端情况下仍可能出现高亮不准
 - **无用户系统**：当前版本没有用户认证，分析记录保存在本地 SQLite 中
 - **单用户设计**：不支持多人协作或团队使用
 

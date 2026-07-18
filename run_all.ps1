@@ -1,4 +1,4 @@
-# ============================================================
+﻿# ============================================================
 # 语镜 (ToneMirror) 一键启动脚本
 # 功能：检查环境、安装依赖、启动前后端服务
 # ============================================================
@@ -125,6 +125,31 @@ $backendScript = Join-Path $BackendDir "run_backend.ps1"
 Start-Process powershell -ArgumentList "-NoExit", "-ExecutionPolicy", "Bypass", "-File", "`"$backendScript`"" `
     -WorkingDirectory $BackendDir -WindowStyle Normal
 
+# 后端必须通过健康检查后才启动前端。Vite 在后端未运行时会把代理失败显示为 HTTP 500。
+Write-Host "等待后端健康检查..." -ForegroundColor Yellow
+$backendReady = $false
+for ($attempt = 1; $attempt -le 20; $attempt++) {
+    Start-Sleep -Seconds 1
+    try {
+        $health = Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/health" -TimeoutSec 2
+        if ($health.status -eq "ok") {
+            $backendReady = $true
+            break
+        }
+    } catch {
+        # 后端仍在启动；继续等待。
+    }
+}
+
+if (-not $backendReady) {
+    Write-Host ""
+    Write-Host "错误: 后端未能在 20 秒内启动，前端不会启动。" -ForegroundColor Red
+    Write-Host "请查看刚打开的“语镜 ToneMirror - 后端服务”窗口中的具体错误。" -ForegroundColor Yellow
+    Read-Host "按回车键退出"
+    exit 1
+}
+Write-Host "  OK: 后端健康检查通过" -ForegroundColor Green
+
 # ----------------------------------------------------------
 # 启动前端服务（新窗口）
 # ----------------------------------------------------------
@@ -136,7 +161,7 @@ Start-Process powershell -ArgumentList "-NoExit", "-ExecutionPolicy", "Bypass", 
 # ----------------------------------------------------------
 # 打印访问地址
 # ----------------------------------------------------------
-Start-Sleep -Seconds 3
+Start-Sleep -Seconds 1
 
 Write-Host ""
 Write-Host "========================================" -ForegroundColor Cyan

@@ -131,70 +131,113 @@ class RuleService:
         return all_hits
 
     # ------------------------------------------------------------------
-    # Loading helpers
+    # Loading helpers — each wraps file I/O in try/except so a missing or
+    # malformed rule file never crashes the application.
     # ------------------------------------------------------------------
 
     def _load_identity_terms(self) -> list[_IdentityTerm]:
         path = RULES_DIR / "identity_terms.json"
-        data: dict[str, list[dict[str, str]]] = json.loads(path.read_text(encoding="utf-8"))
+        try:
+            data: dict[str, list[dict[str, str]]] = json.loads(path.read_text(encoding="utf-8"))
+        except (FileNotFoundError, json.JSONDecodeError, OSError) as exc:
+            logger.warning("Failed to load identity_terms.json: %s — using empty rules", exc)
+            return []
         terms: list[_IdentityTerm] = []
-        for _group, items in data.items():
-            for item in items:
-                terms.append(
-                    _IdentityTerm(
-                        word=item["word"],
-                        category=item["category"],
-                        subcategory=item["subcategory"],
+        try:
+            for _group, items in data.items():
+                for item in items:
+                    terms.append(
+                        _IdentityTerm(
+                            word=item["word"],
+                            category=item["category"],
+                            subcategory=item["subcategory"],
+                        )
                     )
-                )
+        except (KeyError, TypeError) as exc:
+            logger.warning("Malformed identity_terms.json data: %s — using empty rules", exc)
+            return []
         # Sort by word length descending for greedy matching
         terms.sort(key=lambda t: len(t.word), reverse=True)
         return terms
 
     def _load_insult_terms(self) -> list[_InsultTerm]:
         path = RULES_DIR / "insult_terms.json"
-        data: dict[str, list[dict[str, Any]]] = json.loads(path.read_text(encoding="utf-8"))
+        try:
+            data: dict[str, list[dict[str, Any]]] = json.loads(path.read_text(encoding="utf-8"))
+        except (FileNotFoundError, json.JSONDecodeError, OSError) as exc:
+            logger.warning("Failed to load insult_terms.json: %s — using empty rules", exc)
+            return []
         terms: list[_InsultTerm] = []
-        for _level, items in data.items():
-            for item in items:
-                terms.append(
-                    _InsultTerm(
-                        word=item["word"],
-                        level=item["level"],
-                        severity=int(item["severity"]),
+        try:
+            for _level, items in data.items():
+                for item in items:
+                    terms.append(
+                        _InsultTerm(
+                            word=item["word"],
+                            level=item["level"],
+                            severity=int(item["severity"]),
+                        )
                     )
-                )
+        except (KeyError, TypeError, ValueError) as exc:
+            logger.warning("Malformed insult_terms.json data: %s — using empty rules", exc)
+            return []
         terms.sort(key=lambda t: len(t.word), reverse=True)
         return terms
 
     def _load_absolute_terms(self) -> list[_AbsoluteTerm]:
         path = RULES_DIR / "absolute_terms.json"
-        data: list[dict[str, str]] = json.loads(path.read_text(encoding="utf-8"))
-        terms = [_AbsoluteTerm(word=item["word"]) for item in data]
+        try:
+            data: list[dict[str, str]] = json.loads(path.read_text(encoding="utf-8"))
+        except (FileNotFoundError, json.JSONDecodeError, OSError) as exc:
+            logger.warning("Failed to load absolute_terms.json: %s — using empty rules", exc)
+            return []
+        try:
+            terms = [_AbsoluteTerm(word=item["word"]) for item in data]
+        except (KeyError, TypeError) as exc:
+            logger.warning("Malformed absolute_terms.json data: %s — using empty rules", exc)
+            return []
         terms.sort(key=lambda t: len(t.word), reverse=True)
         return terms
 
     def _load_inference_terms(self) -> list[_InferenceTerm]:
         path = RULES_DIR / "inference_terms.json"
-        data: list[dict[str, str]] = json.loads(path.read_text(encoding="utf-8"))
-        terms = [_InferenceTerm(word=item["word"]) for item in data]
+        try:
+            data: list[dict[str, str]] = json.loads(path.read_text(encoding="utf-8"))
+        except (FileNotFoundError, json.JSONDecodeError, OSError) as exc:
+            logger.warning("Failed to load inference_terms.json: %s — using empty rules", exc)
+            return []
+        try:
+            terms = [_InferenceTerm(word=item["word"]) for item in data]
+        except (KeyError, TypeError) as exc:
+            logger.warning("Malformed inference_terms.json data: %s — using empty rules", exc)
+            return []
         terms.sort(key=lambda t: len(t.word), reverse=True)
         return terms
 
     def _load_patterns(self) -> list[_Pattern]:
         path = RULES_DIR / "patterns.json"
-        data: list[dict[str, Any]] = json.loads(path.read_text(encoding="utf-8"))
-        return [
-            _Pattern(
-                name=p["name"],
-                description=p["description"],
-                combines=p["combines"],
-                proximity_chars=p["proximity_chars"],
-                severity_boost=p["severity_boost"],
-                risk_type=p["risk_type"],
-            )
-            for p in data
-        ]
+        try:
+            data: list[dict[str, Any]] = json.loads(path.read_text(encoding="utf-8"))
+        except (FileNotFoundError, json.JSONDecodeError, OSError) as exc:
+            logger.warning("Failed to load patterns.json: %s — using empty rules", exc)
+            return []
+        patterns: list[_Pattern] = []
+        try:
+            for p in data:
+                patterns.append(
+                    _Pattern(
+                        name=p["name"],
+                        description=p["description"],
+                        combines=p["combines"],
+                        proximity_chars=p["proximity_chars"],
+                        severity_boost=p["severity_boost"],
+                        risk_type=p["risk_type"],
+                    )
+                )
+        except (KeyError, TypeError) as exc:
+            logger.warning("Malformed patterns.json data: %s — using empty rules", exc)
+            return []
+        return patterns
 
     # ------------------------------------------------------------------
     # Detection helpers
@@ -315,21 +358,39 @@ class RuleService:
                 "inference": inference_hits,
             }
 
-            # For single-category patterns, just emit them directly
+            # For single-category patterns, require TWO terms of the same
+            # type to appear close together (within proximity_chars).
+            # A single isolated hit should NOT trigger a compound pattern.
             if len(needed) == 1:
                 cat = next(iter(needed))
-                for h in category_hits.get(cat, []):
-                    compound_hits.append(
-                        RuleHit(
-                            word=h.word,
-                            start=h.start,
-                            end=h.end,
-                            rule_type=pattern.risk_type,
-                            severity=h.severity,
-                            confidence=h.confidence,
-                            category=h.category,
+                hits_for_cat = category_hits.get(cat, [])
+                if len(hits_for_cat) < 2:
+                    continue
+                # Check all pairs for proximity
+                for i, h1 in enumerate(hits_for_cat):
+                    for h2 in hits_for_cat[i + 1:]:
+                        dist = min(
+                            abs(h2.start - h1.end),
+                            abs(h1.start - h2.end),
                         )
-                    )
+                        if dist <= pattern.proximity_chars:
+                            min_start = min(h1.start, h2.start)
+                            max_end = max(h1.end, h2.end)
+                            span_text = text[min_start:max_end]
+                            max_severity = max(h1.severity, h2.severity) + pattern.severity_boost
+                            avg_confidence = (h1.confidence + h2.confidence) / 2
+
+                            compound_hits.append(
+                                RuleHit(
+                                    word=span_text,
+                                    start=min_start,
+                                    end=max_end,
+                                    rule_type=pattern.risk_type,
+                                    severity=min(5, max_severity),
+                                    confidence=min(1.0, avg_confidence + 0.1),
+                                    category=pattern.risk_type,
+                                )
+                            )
                 continue
 
             # Multi-category: check proximity between hits

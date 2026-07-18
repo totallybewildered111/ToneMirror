@@ -1,4 +1,4 @@
-# ============================================================
+﻿# ============================================================
 # 语镜 (ToneMirror) 后端启动脚本
 # 功能：激活虚拟环境、检查配置、启动 uvicorn 服务
 # ============================================================
@@ -56,4 +56,13 @@ Write-Host "  API 文档: http://localhost:8000/docs" -ForegroundColor Magenta
 Write-Host ""
 
 Set-Location $BackendDir
-uvicorn app.main:app --reload --port 8000
+$pythonExe = Join-Path $venvDir "Scripts\python.exe"
+& $pythonExe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+
+if ($LASTEXITCODE -ne 0) {
+    Write-Host ""
+    Write-Host "后端启动失败，退出代码: $LASTEXITCODE" -ForegroundColor Red
+    Write-Host "请保留此窗口中的错误信息。" -ForegroundColor Yellow
+    Read-Host "按回车键关闭窗口"
+    exit $LASTEXITCODE
+}

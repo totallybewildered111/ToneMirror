@@ -13,6 +13,9 @@
           <router-link to="/about" class="nav-link" active-class="nav-active">
             关于
           </router-link>
+          <router-link to="/llm-settings" class="nav-link" active-class="nav-active">
+            模型设置
+          </router-link>
         </nav>
       </div>
     </header>
