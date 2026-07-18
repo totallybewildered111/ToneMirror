@@ -15,8 +15,9 @@ import type {
 } from '../types/analysis'
 
 const client: AxiosInstance = axios.create({
-  baseURL: '/api',
-  timeout: 60000,
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  // Real analysis/rewrite calls can legitimately exceed one minute.
+  timeout: 180000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -25,13 +26,23 @@ const client: AxiosInstance = axios.create({
 client.interceptors.response.use(
   (response: AxiosResponse) => response,
   (error) => {
+    if (error.code === 'ECONNABORTED') {
+      ElMessage.error('模型处理超时。分析与改写可能耗时较长，请稍后重试。')
+      return Promise.reject(error)
+    }
     if (error.response) {
       const data = error.response.data
-      const message =
-        data?.error?.message ||
-        data?.detail ||
-        (typeof data?.error === 'string' ? data.error : null) ||
-        '请求失败，请稍后重试'
+      const proxyFailure = error.response.status === 500 &&
+        !data?.error?.message && !data?.detail &&
+        (typeof data === 'string' || !data)
+      const baseMessage = proxyFailure
+        ? '后端服务不可用。请确认后端窗口仍在运行，并访问 http://localhost:8000/api/health 检查。'
+        : data?.error?.message ||
+          data?.detail ||
+          (typeof data?.error === 'string' ? data.error : null) ||
+          '请求失败，请稍后重试'
+      const requestId = data?.error?.request_id
+      const message = requestId ? `${baseMessage}（请求 ID：${requestId}）` : baseMessage
       ElMessage.error(message)
     } else if (error.request) {
       ElMessage.error('网络连接失败，请检查网络设置')

@@ -46,6 +46,17 @@
               </div>
             </div>
           </div>
+          <div v-if="rw.warnings && rw.warnings.length" class="rewrite-warnings">
+            <el-tag
+              v-for="(warning, idx) in rw.warnings"
+              :key="idx"
+              type="warning"
+              size="small"
+              style="margin-right: 6px; margin-bottom: 4px"
+            >
+              {{ warning }}
+            </el-tag>
+          </div>
           <div v-if="rw.changes?.length" class="changes-list">
             <h4 class="quality-title">修改内容</h4>
             <div v-for="(change, idx) in rw.changes" :key="idx" class="change-item">
@@ -108,6 +119,12 @@ function getQualityLabel(key: string): string {
 }
 
 function qualityFillClass(key: string, value: number): string {
+  if (key === 'over_sanitization') {
+    // High over_sanitization is bad — invert the color logic
+    if (value > 0.5) return 'fill-danger'
+    if (value > 0.3) return 'fill-warning'
+    return 'fill-success'
+  }
   if (key === 'risk_reduction') {
     if (value >= 0.7) return 'fill-success'
     if (value >= 0.4) return 'fill-warning'
@@ -172,6 +189,12 @@ function openDiff(rw: RewriteResult) {
 
 .quality-scores {
   margin-top: 4px;
+}
+
+.rewrite-warnings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 
 .quality-title {

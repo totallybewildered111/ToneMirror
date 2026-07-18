@@ -34,3 +34,7 @@ logs/
 # Build artifacts
 *.tsbuildinfo
 .pytest_cache/
+
+# Runtime config
+backend/data/
+!backend/data/.gitkeep

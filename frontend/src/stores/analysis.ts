@@ -71,24 +71,10 @@ export const useAnalysisStore = defineStore('analysis', () => {
         preserve_style: preserveStyle.value,
       })
       analysisResult.value = result
-
-      // Automatically trigger rewrite after analysis
-      try {
-        const rewriteRes = await rewriteText({
-          text: inputText.value,
-          analysis_result: result,
-          mode: 'balanced',
-        })
-        rewriteResults.value = rewriteRes.rewrites
-      } catch {
-        // Rewrite failure is non-fatal
-        console.warn('改写请求失败，可稍后手动重试')
-      }
-
       return true
     } catch (e: unknown) {
-      const err = e as { response?: { data?: { detail?: string } }; message?: string }
-      error.value = err?.response?.data?.detail || err?.message || '分析失败，请稍后重试'
+      const err = e as { response?: { data?: { error?: { message?: string }; detail?: string } }; message?: string }
+      error.value = err?.response?.data?.error?.message || err?.response?.data?.detail || err?.message || '分析失败，请稍后重试'
       return false
     } finally {
       loading.value = false
@@ -105,12 +91,11 @@ export const useAnalysisStore = defineStore('analysis', () => {
       const result = await rewriteText({
         text: inputText.value,
         analysis_result: analysisResult.value,
-        mode: 'balanced',
       })
       rewriteResults.value = result.rewrites
     } catch (e: unknown) {
-      const err = e as { response?: { data?: { detail?: string } }; message?: string }
-      error.value = err?.response?.data?.detail || err?.message || '改写失败，请稍后重试'
+      const err = e as { response?: { data?: { error?: { message?: string }; detail?: string } }; message?: string }
+      error.value = err?.response?.data?.error?.message || err?.response?.data?.detail || err?.message || '改写失败，请稍后重试'
     } finally {
       loading.value = false
     }
@@ -124,8 +109,8 @@ export const useAnalysisStore = defineStore('analysis', () => {
       const result = await compareText({ original, rewritten })
       compareResult.value = result
     } catch (e: unknown) {
-      const err = e as { response?: { data?: { detail?: string } }; message?: string }
-      error.value = err?.response?.data?.detail || err?.message || '对比失败，请稍后重试'
+      const err = e as { response?: { data?: { error?: { message?: string }; detail?: string } }; message?: string }
+      error.value = err?.response?.data?.error?.message || err?.response?.data?.detail || err?.message || '对比失败，请稍后重试'
     } finally {
       loading.value = false
     }

@@ -17,10 +17,15 @@ const routes: RouteRecordRaw[] = [
     name: 'About',
     component: () => import('../views/AboutView.vue'),
   },
+  {
+    path: '/llm-settings',
+    name: 'LLMSettings',
+    component: () => import('../views/LLMSettingsView.vue'),
+  },
 ]
 
 const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes,
   scrollBehavior(_to, _from, savedPosition) {
     if (savedPosition) {

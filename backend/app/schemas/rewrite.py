@@ -1,4 +1,6 @@
-"""Schemas for the rewrite and transform endpoints."""
+"""Schemas for the rewrite, transform and consistency-review endpoints."""
+
+from __future__ import annotations
 
 from typing import Literal
 
@@ -27,14 +29,17 @@ class RewriteQuality(BaseModel):
     emotion_preservation: float = Field(ge=0.0, le=1.0)
     risk_reduction: float = Field(ge=0.0, le=1.0)
     naturalness: float = Field(ge=0.0, le=1.0)
+    over_sanitization: float = Field(ge=0.0, le=1.0, default=0.0)
 
 
 class RewriteResult(BaseModel):
-    mode: str
+    mode: Literal["preserve", "balanced", "public"]
     label: str
     text: str
     changes: list[RewriteChange]
     quality: RewriteQuality
+    warnings: list[str] = []
+    changed: bool = True
 
 
 class RewriteAllResult(BaseModel):
@@ -57,3 +62,28 @@ class TransformResult(BaseModel):
     transformed_text: str
     tool: str
     changes: list[RewriteChange]
+
+
+# --- Consistency Review ---
+
+class ConsistencyReviewRequest(BaseModel):
+    """Input for the consistency review service."""
+    original_text: str
+    analysis_result: AnalysisResult
+    rewrite_mode: Literal["preserve", "balanced", "public"]
+    rewrite_text: str
+
+
+class ConsistencyReviewResult(BaseModel):
+    """Output of the consistency review service."""
+    semantic_preservation: float = Field(ge=0.0, le=1.0)
+    stance_preservation: float = Field(ge=0.0, le=1.0)
+    emotion_preservation: float = Field(ge=0.0, le=1.0)
+    risk_reduction: float = Field(ge=0.0, le=1.0)
+    naturalness: float = Field(ge=0.0, le=1.0)
+    over_sanitization: float = Field(ge=0.0, le=1.0)
+    new_facts_added: bool = False
+    missing_core_information: list[str] = []
+    added_information: list[str] = []
+    problems: list[str] = []
+    review_completed: bool = True

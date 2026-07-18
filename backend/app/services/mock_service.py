@@ -4,6 +4,7 @@ Provides complete mock data for the 4 example cases and a generic fallback
 for any other input text.
 """
 
+import logging
 import uuid
 
 from app.schemas.analyze import (
@@ -32,12 +33,23 @@ CASE2_TEXT = "这么简单的东西你都做不好"
 CASE3_TEXT = "他三个小时不回消息"
 CASE4_TEXT = "这个视频为了流量"
 
+_mock_logger = logging.getLogger(__name__)
+
 
 def _find_span(text: str, substring: str) -> tuple[int, int]:
-    """Return (start, end) of the first occurrence of substring in text."""
+    """Return (start, end) of the first occurrence of substring in text.
+
+    If the substring is not found, log a warning and return (0, 0) as a
+    safe default indicating the position is unknown.
+    """
     idx = text.find(substring)
     if idx == -1:
-        return (0, len(substring))
+        _mock_logger.warning(
+            "Mock _find_span: substring %r not found in text (len=%d), returning (0, 0)",
+            substring[:30],
+            len(text),
+        )
+        return (0, 0)
     return (idx, idx + len(substring))
 
 
@@ -98,6 +110,7 @@ def _build_case1_analysis(text: str) -> AnalysisResult:
 
     return AnalysisResult(
         analysis_id=aid,
+        source_mode="mock",
         risk_level="high",
         risk_score=68,
         confidence=0.85,
@@ -288,6 +301,7 @@ def _build_case2_analysis(text: str) -> AnalysisResult:
 
     return AnalysisResult(
         analysis_id=aid,
+        source_mode="mock",
         risk_level="high",
         risk_score=62,
         confidence=0.82,
@@ -450,6 +464,7 @@ def _build_case3_analysis(text: str) -> AnalysisResult:
 
     return AnalysisResult(
         analysis_id=aid,
+        source_mode="mock",
         risk_level="moderate",
         risk_score=42,
         confidence=0.78,
@@ -607,6 +622,7 @@ def _build_case4_analysis(text: str) -> AnalysisResult:
 
     return AnalysisResult(
         analysis_id=aid,
+        source_mode="mock",
         risk_level="low",
         risk_score=18,
         confidence=0.75,
@@ -653,7 +669,7 @@ def _build_case4_analysis(text: str) -> AnalysisResult:
 def _build_case4_rewrite(text: str, mode: str) -> RewriteResult:
     labels = {"preserve": "保留情感", "balanced": "平衡改写", "public": "公开发布"}
     if mode == "preserve":
-        new_text = text  # minimal changes needed
+        new_text = text.replace("为了流量", "看起来像是在追求流量")
         changes = [
             RewriteChange(
                 original="为了流量",
@@ -721,13 +737,14 @@ def _build_generic_analysis(text: str) -> AnalysisResult:
     aid = str(uuid.uuid4())
     return AnalysisResult(
         analysis_id=aid,
-        risk_level="moderate",
-        risk_score=35,
-        confidence=0.65,
-        summary="文本包含一些可能引起误解或不适的表述，建议注意用语的准确性和对他人的尊重。",
-        core_intent="表达个人观点或情绪",
-        core_facts=["文本包含主观评价性内容"],
-        user_position="表达个人观点的说话者",
+        source_mode="mock",
+        risk_level="low",
+        risk_score=0,
+        confidence=0.0,
+        summary="当前为演示模式，未执行真实语义分析。",
+        core_intent="未分析",
+        core_facts=[],
+        user_position="未分析",
         emotion=EmotionResult(
             primary="中性",
             secondary="轻微不满",
@@ -743,36 +760,11 @@ def _build_generic_analysis(text: str) -> AnalysisResult:
             solution_venting=45,
             open_judgment=40,
         ),
-        risk_items=[
-            RiskItem(
-                id=str(uuid.uuid4()),
-                type="general",
-                label="潜在风险",
-                span=text[:min(10, len(text))],
-                start=0,
-                end=min(10, len(text)),
-                severity=2,
-                confidence=0.6,
-                explanation="文本中可能存在需要进一步分析的表述，建议人工审核。",
-                possible_effect="取决于具体语境和受众。",
-                recommended_tools=["subjective_expression"],
-            ),
-        ],
-        audience_reactions=[
-            AudienceReaction(
-                audience="一般受众",
-                reaction="可能感到轻微不适",
-                likelihood="low",
-            ),
-        ],
+        risk_items=[],
+        audience_reactions=[],
         conflict_path=[],
-        recommended_tools=[
-            RecommendedTool(
-                tool="subjective_expression",
-                label="主观化表达",
-                description="将客观断言转为个人感受表达。",
-            ),
-        ],
+        recommended_tools=[],
+        warnings=["演示数据：未知文本未执行真实语义分析，不提供风险结论。"],
     )
 
 
@@ -784,12 +776,13 @@ def _build_generic_rewrite(text: str, mode: str) -> RewriteResult:
         text=text,
         changes=[],
         quality=RewriteQuality(
-            semantic_preservation=0.9,
-            stance_preservation=0.9,
-            emotion_preservation=0.9,
-            risk_reduction=0.3,
-            naturalness=0.9,
+            semantic_preservation=1.0,
+            stance_preservation=1.0,
+            emotion_preservation=1.0,
+            risk_reduction=0.0,
+            naturalness=1.0,
         ),
+        warnings=["无需改写：演示模式未发现可验证的改写依据。"],
     )
 
 

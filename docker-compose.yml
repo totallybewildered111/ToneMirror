@@ -1,0 +1,41 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    container_name: tonemirror-backend
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      DATABASE_URL: sqlite+aiosqlite:////app/data/tone_mirror.db
+      FRONTEND_ORIGIN: http://124.71.18.202
+      LLM_ADMIN_LOCAL_ONLY: "false"
+      RUNTIME_CONFIG_PATH: /app/data/runtime_llm_config.json
+      RUNTIME_SECRET_PATH: /app/data/runtime_llm_secret.bin
+      SECRET_KEY_PATH: /app/data/.secret_key
+    volumes:
+      - ./data:/app/data
+    networks:
+      - internal
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_BASE_PATH: /tonemirror/
+        VITE_API_BASE_URL: /tonemirror/api
+    container_name: tonemirror-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    networks:
+      internal:
+      caddy:
+        aliases:
+          - tonemirror-frontend
+
+networks:
+  internal:
+    driver: bridge
+  caddy:
+    external: true
+    name: filebrowser_default
